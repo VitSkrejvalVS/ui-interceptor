@@ -121,9 +121,13 @@ class Workflow(Fixture):
         with self.assertRaises(ValueError):safe(self.root,'copy.strings')
 
 class BrowserAPI(Fixture):
-    def start(self):
+    def start(self,forbid_dns=False):
         self.scan()
-        p=subprocess.Popen([sys.executable,str(Path(__file__).resolve().parents[1]/'editor.py'),str(self.review/'catalog.json'),'--root',str(self.root)],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+        command=[sys.executable,str(Path(__file__).resolve().parents[1]/'editor.py'),str(self.review/'catalog.json'),'--root',str(self.root)]
+        if forbid_dns:
+            script="import socket,runpy,sys,os; socket.getfqdn=lambda *args: (_ for _ in ()).throw(RuntimeError('DNS forbidden')); sys.argv=sys.argv[1:]; sys.path.insert(0,os.path.dirname(sys.argv[0])); runpy.run_path(sys.argv[0],run_name='__main__')"
+            command=[sys.executable,'-c',script,*command[1:]]
+        p=subprocess.Popen(command,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
         self.addCleanup(lambda: (p.terminate(),p.wait(timeout=10),p.stdout.close()))
         self.url=re.search(r'http://[^\s]+',p.stdout.readline()).group()
         with HTTP.open(self.url,timeout=5) as response: page=response.read().decode()
@@ -132,6 +136,10 @@ class BrowserAPI(Fixture):
         data=json.dumps(payload).encode()
         req=urllib.request.Request(self.url+path,data=data,headers={'Content-Type':'application/json','X-Review-Token':self.token,**headers})
         return HTTP.open(req,timeout=5)
+    def test_server_never_uses_reverse_dns(self):
+        self.start(forbid_dns=True)
+        with HTTP.open(self.url+"/catalog",timeout=5) as response:
+            self.assertEqual(len(json.load(response)["catalog"]),2)
     def test_single_bulk_and_undo(self):
         self.start(); rows=self.rows()
         def e(x,t):return {'id':x['id'],'original':x['text'],'text':t}

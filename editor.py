@@ -7,6 +7,7 @@ from copytool import load, save, bind_review, check_private
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock
+from socketserver import TCPServer
 parser=argparse.ArgumentParser(); parser.add_argument('catalog'); parser.add_argument('--root',required=True); args=parser.parse_args()
 root=Path(args.root).resolve()
 catalog_path = check_private(Path(args.catalog))
@@ -80,7 +81,14 @@ class Handler(BaseHTTPRequestHandler):
                 save(catalog_path,catalog); save(queue_path,list(current.values()))
                 self.respond(200,{**state(),'success':success,'errors':errors})
         except (ValueError, KeyError, TypeError, OSError) as e: self.respond(400,str(e),'text/plain')
-server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+class LocalServer(ThreadingHTTPServer):
+    def server_bind(self):
+        # The server is always loopback-only; avoid HTTPServer's reverse DNS lookup.
+        TCPServer.server_bind(self)
+        self.server_name='localhost'
+        self.server_port=self.server_address[1]
+
+server=LocalServer(('127.0.0.1',0),Handler)
 server.timeout=10
 print(f'UI Interceptor: http://127.0.0.1:{server.server_port}',flush=True)
 try: server.serve_forever()
