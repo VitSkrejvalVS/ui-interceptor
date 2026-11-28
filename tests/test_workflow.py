@@ -11,6 +11,12 @@ import tempfile
 import unittest
 import urllib.request
 import urllib.error
+import faulthandler
+
+# Localhost regressions must not consult operating-system or CI proxy services.
+HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+if os.environ.get("CI"):
+    faulthandler.dump_traceback_later(60, exit=True)
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from copytool import scan, apply, extract, load, save, safe, bind_review
@@ -120,12 +126,12 @@ class BrowserAPI(Fixture):
         p=subprocess.Popen([sys.executable,str(Path(__file__).resolve().parents[1]/'editor.py'),str(self.review/'catalog.json'),'--root',str(self.root)],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
         self.addCleanup(lambda: (p.terminate(),p.wait(timeout=10),p.stdout.close()))
         self.url=re.search(r'http://[^\s]+',p.stdout.readline()).group()
-        with urllib.request.urlopen(self.url) as response: page=response.read().decode()
+        with HTTP.open(self.url,timeout=5) as response: page=response.read().decode()
         self.token=re.search("const token='([^']+)'",page).group(1)
     def request(self,path,payload,**headers):
         data=json.dumps(payload).encode()
         req=urllib.request.Request(self.url+path,data=data,headers={'Content-Type':'application/json','X-Review-Token':self.token,**headers})
-        return urllib.request.urlopen(req)
+        return HTTP.open(req,timeout=5)
     def test_single_bulk_and_undo(self):
         self.start(); rows=self.rows()
         def e(x,t):return {'id':x['id'],'original':x['text'],'text':t}
@@ -138,7 +144,7 @@ class BrowserAPI(Fixture):
             with self.subTest(headers=headers,payload=payload),self.assertRaises(urllib.error.HTTPError) as error:self.request('/changes',payload,**headers)
             self.assertIn(error.exception.code,[400,403]);error.exception.close()
         req=urllib.request.Request(self.url+'/catalog',headers={'Host':'evil.example'})
-        with self.assertRaises(urllib.error.HTTPError) as error:urllib.request.urlopen(req)
+        with self.assertRaises(urllib.error.HTTPError) as error:HTTP.open(req,timeout=5)
         error.exception.close()
     def test_bulk_partial_failure_and_stale_edit(self):
         self.start();rows=self.rows()
@@ -150,7 +156,7 @@ class BrowserAPI(Fixture):
     def test_no_static_file_serving(self):
         self.start()
         for path in ['/../en.lproj/Localizable.strings','/.git/config','/history.json']:
-            with self.assertRaises(urllib.error.HTTPError) as error:urllib.request.urlopen(self.url+path)
+            with self.assertRaises(urllib.error.HTTPError) as error:HTTP.open(self.url+path,timeout=5)
             self.assertEqual(error.exception.code,404);error.exception.close()
 
 if __name__=='__main__':unittest.main()
