@@ -1,0 +1,12 @@
+{
+  "name": "ui-interceptor",
+  "version": "3.1.0",
+  "private": true,
+  "description": "Development-only browser regression tooling; no npm runtime required",
+  "scripts": {
+    "test:browser": "node tests/browser.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}
