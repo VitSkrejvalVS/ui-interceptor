@@ -8,6 +8,8 @@ Navigate directly between application screens, review wording, edit individual t
 
 Your code stays local. Your wording stays yours.
 
+Works with **Codex and Claude Code** as a local Agent Skill, or directly from the terminal without an agent.
+
 ## Overview
 
 Version **v3.1.0** continues the UI Copy Editor implementation with a public identity, documentation, regression tests and hardened local editing boundaries. Python 3.10–3.14; standard library only at runtime.
@@ -35,6 +37,8 @@ Actual browser captures of the included synthetic demo. No private application d
 
 ## Quick start
 
+For Codex:
+
 ```bash
 git clone https://github.com/VitSkrejvalVS/ui-interceptor.git ~/.agents/skills/ui-interceptor
 SKILL="$HOME/.agents/skills/ui-interceptor"
@@ -44,33 +48,49 @@ python3 "$SKILL/copytool.py" scan --root "$ROOT" --review "$REVIEW"
 python3 "$SKILL/editor.py" "$REVIEW/catalog.json" --root "$ROOT"
 ```
 
+For Claude Code, clone into `~/.claude/skills/ui-interceptor` and set `SKILL="$HOME/.claude/skills/ui-interceptor"`; the same scan and editor commands apply.
+
 Open the printed `http://127.0.0.1:PORT` URL. Submit immediately changes supported localization source files; use version control and review the diff. Stop with Ctrl+C before rescanning. For a safe demo, copy `examples/demo` to a temporary project and scan that copy.
 
 ## Installation
 
-Global installation is shown above. For one project, run from its root:
+Choose the skill directory for your agent and scope:
+
+| Agent | Global installation directory | Project installation directory |
+| --- | --- | --- |
+| Codex | `~/.agents/skills/ui-interceptor` | `.agents/skills/ui-interceptor` |
+| Claude Code | `~/.claude/skills/ui-interceptor` | `.claude/skills/ui-interceptor` |
+
+For example, install globally for Claude Code:
 
 ```bash
-git clone https://github.com/VitSkrejvalVS/ui-interceptor.git .agents/skills/ui-interceptor
+git clone https://github.com/VitSkrejvalVS/ui-interceptor.git ~/.claude/skills/ui-interceptor
 ```
 
-[ZIP installation, updates, Windows notes and official documentation](docs/installation.md).
+For one Claude Code project, run from its root:
 
-## Codex usage
-
-Explicitly invoke the installed skill:
-
-```text
-$ui-interceptor
+```bash
+git clone https://github.com/VitSkrejvalVS/ui-interceptor.git .claude/skills/ui-interceptor
 ```
 
-Or ask:
+[Complete Codex and Claude Code installation commands, ZIP installation, updates and Windows notes](docs/installation.md).
+
+## Codex and Claude Code usage
+
+Invoke the installed skill in your agent:
+
+| Agent | Explicit invocation |
+| --- | --- |
+| Codex | `$ui-interceptor` |
+| Claude Code | `/ui-interceptor` |
+
+Or ask either agent:
 
 ```text
 Use UI Interceptor to review the application's user-facing texts.
 ```
 
-Codex discovers the skill from its `SKILL.md`. It should run scripts and inspect targeted exceptions instead of reading entire catalogues. [Agent workflow](SKILL.md).
+Both agents load the same `SKILL.md` and run the bundled Python scripts. They should inspect targeted exceptions instead of reading entire catalogues. Claude Code paths and invocation follow its [official skills documentation](https://code.claude.com/docs/en/skills). [Agent workflow](SKILL.md).
 
 ## Standalone terminal usage
 
